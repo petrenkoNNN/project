@@ -42,6 +42,14 @@ const formatDate = (date) => new Date(date).toLocaleString('ru-RU', {
     timeStyle: 'short',
 });
 
+const cloneTemplate = (template) => template.content.firstElementChild.cloneNode(true);
+
+const fillCard = (card, prefix, fields) => {
+    Object.entries(fields).forEach(([key, value]) => {
+        card.querySelector(`.${prefix}-${key}`).textContent = value;
+    });
+};
+
 const getLikes = () => JSON.parse(localStorage.getItem('likes')) ?? [];
 
 const toggleLike = (button) => {
@@ -56,8 +64,7 @@ const toggleLike = (button) => {
 const renderProfile = () => {
     if (!user) return;
     const { name } = user;
-    profile.querySelector('.profile-avatar').textContent = name[0].toUpperCase();
-    profile.querySelector('.profile-name').textContent = name;
+    fillCard(profile, 'profile', { avatar: name[0].toUpperCase(), name });
     profile.style.display = '';
 };
 
@@ -67,24 +74,18 @@ const loadUsers = () => {
         .then((users) => {
             const sorted = users.toSorted((a, b) => a.name.localeCompare(b.name));
             const cards = sorted.map(({ name, email, status }) => {
-                const card = userTemplate.content.firstElementChild.cloneNode(true);
-                const statusBadge = card.querySelector('.user-status');
-                card.querySelector('.user-name').textContent = name;
-                card.querySelector('.user-email').textContent = email;
-                statusBadge.textContent = USER_STATUSES[status];
-                statusBadge.classList.add(`badge-${status}`);
+                const card = cloneTemplate(userTemplate);
+                fillCard(card, 'user', { name, email, status: USER_STATUSES[status] });
+                card.querySelector('.user-status').classList.add(`badge-${status}`);
                 return card;
             });
 
             const [placeholder] = authorSelect.options;
             const selected = authorSelect.value;
-            const options = sorted.reduce((fragment, { id, name }) => {
-                fragment.append(new Option(name, id));
-                return fragment;
-            }, document.createDocumentFragment());
+            const options = sorted.map(({ id, name }) => new Option(name, id));
 
             usersList.replaceChildren(...cards);
-            authorSelect.replaceChildren(placeholder, options);
+            authorSelect.replaceChildren(placeholder, ...options);
             authorSelect.value = selected;
         })
         .catch((error) => {
@@ -100,15 +101,20 @@ const renderPagination = (page, total) => {
     const numbers = Array.from({ length: total }, (_, index) => index + 1)
         .filter((number) => number === 1 || number === total || Math.abs(number - page) <= 2);
     const buttons = numbers.map((number) => {
-        const button = pageTemplate.content.firstElementChild.cloneNode(true);
+        const button = cloneTemplate(pageTemplate);
         button.textContent = number;
+        button.dataset.page = number;
         button.classList.toggle('pagination-page-active', number === page);
         return button;
     });
 
     paginationPages.replaceChildren(...buttons);
-    pagination.querySelector('.pagination-prev').disabled = page === 1;
-    pagination.querySelector('.pagination-next').disabled = page === total;
+    const prev = pagination.querySelector('.pagination-prev');
+    const next = pagination.querySelector('.pagination-next');
+    prev.dataset.page = page - 1;
+    next.dataset.page = page + 1;
+    prev.disabled = page === 1;
+    next.disabled = page === total;
     pagination.style.display = total > 1 ? '' : 'none';
 };
 
@@ -132,14 +138,16 @@ const loadPosts = () => {
         .then(({ data: { data, meta } }) => {
             const likes = getLikes();
             const cards = data.map(({ id, title, body, status: postStatus, created_at: createdAt, user: author }) => {
-                const card = postTemplate.content.firstElementChild.cloneNode(true);
+                const card = cloneTemplate(postTemplate);
                 const name = author?.name ?? UNKNOWN_AUTHOR;
                 const likeButton = card.querySelector('.like');
-                card.querySelector('.post-avatar').textContent = name[0].toUpperCase();
-                card.querySelector('.post-author').textContent = name;
-                card.querySelector('.post-date').textContent = formatDate(createdAt);
-                card.querySelector('.post-title').textContent = title;
-                card.querySelector('.post-body').textContent = body;
+                fillCard(card, 'post', {
+                    avatar: name[0].toUpperCase(),
+                    author: name,
+                    date: formatDate(createdAt),
+                    title,
+                    body,
+                });
                 card.querySelector('.post-link').href = `#post/${id}`;
                 card.querySelector('.badge-draft').style.display = postStatus === 'draft' ? '' : 'none';
                 likeButton.dataset.id = id;
@@ -180,21 +188,16 @@ const loadPost = (id) => {
             const statusText = USER_STATUSES[authorStatus] ?? '';
             const likeButton = postContent.querySelector('.like');
 
-            postContent.querySelector('.post-page-title').textContent = title;
-            postContent.querySelector('.post-page-date').textContent = formatDate(createdAt);
-            postContent.querySelector('.post-page-body').textContent = body;
+            fillCard(postContent, 'post-page', { title, date: formatDate(createdAt), body });
             postContent.querySelector('.badge-draft').style.display = status === 'draft' ? '' : 'none';
             likeButton.dataset.id = id;
             likeButton.classList.toggle('like-active', getLikes().includes(id));
 
-            postContent.querySelector('.author-name').textContent = name;
-            postContent.querySelector('.author-email').textContent = email;
-            postContent.querySelector('.author-status').textContent = statusText;
+            fillCard(postContent, 'author', { name, email, status: statusText });
 
             const commentItems = comments.map(({ body: commentBody, user: commentAuthor }) => {
-                const item = commentTemplate.content.firstElementChild.cloneNode(true);
-                item.querySelector('.comment-author').textContent = commentAuthor?.name ?? UNKNOWN_AUTHOR;;
-                item.querySelector('.comment-body').textContent = commentBody;
+                const item = cloneTemplate(commentTemplate);
+                fillCard(item, 'comment', { author: commentAuthor?.name ?? UNKNOWN_AUTHOR, body: commentBody });
                 return item;
             });
 
@@ -334,16 +337,7 @@ filters.addEventListener('change', () => openPage(1));
 pagination.addEventListener('click', ({ target }) => {
     const button = target.closest('button');
     if (!button) return;
-    const page = +pagination.dataset.page;
-    if (button.matches('.pagination-prev')) {
-        openPage(page - 1);
-        return;
-    }
-    if (button.matches('.pagination-next')) {
-        openPage(page + 1);
-        return;
-    }
-    openPage(+button.textContent);
+    openPage(+button.dataset.page);
 });
 
 window.addEventListener('hashchange', route);
