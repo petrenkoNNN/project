@@ -212,14 +212,15 @@ const loadPost = (id) => {
 const route = () => {
     const [page, id] = location.hash.slice(1).split('/');
     const isUsers = page === 'users';
-    const isPost = page === 'post' && Boolean(id);
+    const isPost = page === 'post' && !!id;
+    const isFeed = !(isUsers || isPost);
 
     message.style.display = 'none';
     usersSection.style.display = isUsers ? '' : 'none';
     postPage.style.display = isPost ? '' : 'none';
-    feed.style.display = !isUsers && !isPost ? '' : 'none';
+    feed.style.display = isFeed ? '' : 'none';
     document.querySelector('.nav-link-users').classList.toggle('nav-link-active', isUsers);
-    document.querySelector('.nav-link-posts').classList.toggle('nav-link-active', !isUsers && !isPost);
+    document.querySelector('.nav-link-posts').classList.toggle('nav-link-active', isFeed);
     window.scrollTo({ top: 0 });
 
     if (isUsers) return;
@@ -244,7 +245,7 @@ document.body.addEventListener('click', ({ target }) => {
 
     const isUserButton = target.closest('.open-user-modal');
     const isPostButton = target.closest('.open-post-modal');
-    if (!isUserButton && !isPostButton) return;
+    if (!(isUserButton || isPostButton)) return;
 
     if (!getToken()) {
         tokenModal.querySelector('.error').style.display = 'none';
