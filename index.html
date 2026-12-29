@@ -13,7 +13,7 @@
         <div class="header-top container">
             <a class="logo" href="#posts">Мини-соцсеть</a>
             <div class="header-actions">
-                <div class="profile" style="display: none">
+                <div class="profile hidden">
                     <span class="profile-avatar"></span>
                     <span class="profile-name"></span>
                 </div>
@@ -31,14 +31,14 @@
         </nav>
 
         <main class="main">
-            <p class="message" style="display: none"></p>
+            <p class="message hidden"></p>
 
-            <section class="feed" style="display: none">
+            <section class="feed hidden">
                 <div class="feed-main">
-                    <p class="hint feed-loading" style="display: none">Загрузка…</p>
-                    <p class="hint feed-empty" style="display: none">Постов не найдено</p>
+                    <p class="hint feed-loading hidden">Загрузка…</p>
+                    <p class="hint feed-empty hidden">Постов не найдено</p>
                     <div class="feed-list"></div>
-                    <nav class="pagination" data-page="1" style="display: none">
+                    <nav class="pagination hidden" data-page="1">
                         <button class="pagination-button pagination-prev" type="button">‹</button>
                         <div class="pagination-pages"></div>
                         <button class="pagination-button pagination-next" type="button">›</button>
@@ -69,18 +69,18 @@
                 </form>
             </section>
 
-            <section class="users" style="display: none">
+            <section class="users hidden">
                 <h1 class="title">Пользователи</h1>
-                <p class="hint users-loading" style="display: none">Загрузка…</p>
+                <p class="hint users-loading hidden">Загрузка…</p>
                 <div class="users-list"></div>
             </section>
 
-            <section class="post-page" style="display: none">
+            <section class="post-page hidden">
                 <a class="back" href="#posts">← К ленте</a>
-                <p class="hint post-page-loading" style="display: none">Загрузка…</p>
-                <div class="post-page-content" style="display: none">
+                <p class="hint post-page-loading hidden">Загрузка…</p>
+                <div class="post-page-content hidden">
                     <article class="card">
-                        <span class="badge badge-draft" style="display: none">На рассмотрении</span>
+                        <span class="badge badge-draft hidden">На рассмотрении</span>
                         <h1 class="title post-page-title"></h1>
                         <time class="hint post-page-date"></time>
                         <p class="text post-page-body"></p>
@@ -94,7 +94,7 @@
                     </div>
                     <div class="card">
                         <h2 class="subtitle">Комментарии (<span class="comments-count">0</span>)</h2>
-                        <p class="hint comments-empty" style="display: none">Комментариев пока нет</p>
+                        <p class="hint comments-empty hidden">Комментариев пока нет</p>
                         <ul class="comments"></ul>
                     </div>
                 </div>
@@ -102,50 +102,14 @@
         </main>
     </div>
 
-    <div class="modal modal-user" style="display: none">
-        <form class="modal-window user-form">
+    <div class="modal hidden">
+        <form class="modal-window">
             <button class="modal-close" type="button">×</button>
-            <h2 class="subtitle">Новый пользователь</h2>
-            <label class="field">Имя<input type="text" name="name" required></label>
-            <label class="field">Email<input type="email" name="email" required></label>
-            <label class="field">Статус
-                <select name="status">
-                    <option value="active">Активен</option>
-                    <option value="inactive">Неактивен</option>
-                </select>
-            </label>
-            <p class="error" style="display: none"></p>
-            <button class="button" type="submit">Создать</button>
-        </form>
-    </div>
-
-    <div class="modal modal-post" style="display: none">
-        <form class="modal-window post-form">
-            <button class="modal-close" type="button">×</button>
-            <h2 class="subtitle">Новый пост</h2>
-            <label class="field">Заголовок<input type="text" name="title" required></label>
-            <label class="field">Текст<textarea name="body" rows="6" required></textarea></label>
-            <label class="field">Статус
-                <select name="status">
-                    <option value="published">Опубликовать</option>
-                    <option value="draft">На рассмотрение</option>
-                </select>
-            </label>
-            <p class="error" style="display: none"></p>
-            <button class="button" type="submit">Отправить</button>
-        </form>
-    </div>
-
-    <div class="modal modal-token" style="display: none">
-        <form class="modal-window token-form">
-            <button class="modal-close" type="button">×</button>
-            <h2 class="subtitle">Авторизация</h2>
-            <p class="hint">Без токена доступно только чтение. Создайте токен на
-                <a href="https://www.gorest.co.in/my/tokens" target="_blank">gorest.co.in</a> и вставьте его сюда.
-            </p>
-            <label class="field">Bearer-токен<input type="password" name="token" required></label>
-            <p class="error" style="display: none"></p>
-            <button class="button" type="submit">Сохранить</button>
+            <h2 class="subtitle modal-title"></h2>
+            <p class="hint modal-hint"></p>
+            <div class="modal-fields"></div>
+            <p class="error hidden"></p>
+            <button class="button modal-submit" type="submit"></button>
         </form>
     </div>
 
@@ -157,7 +121,7 @@
                     <p class="post-author"></p>
                     <time class="hint post-date"></time>
                 </div>
-                <span class="badge badge-draft" style="display: none">На рассмотрении</span>
+                <span class="badge badge-draft hidden">На рассмотрении</span>
             </div>
             <h2 class="subtitle post-title"></h2>
             <p class="text post-body"></p>
