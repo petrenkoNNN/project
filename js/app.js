@@ -1,4 +1,8 @@
 const PAGE_SIZE = 20;
+const POST_PARAMS = { include: 'user' };
+const COMMENTS_PARAMS = { include: 'user', sort: 'created_at' };
+const UNKNOWN_AUTHOR = 'Неизвестный автор';
+const USER_STATUSES = { active: 'Активен', inactive: 'Неактивен' };
 
 let user = JSON.parse(localStorage.getItem('user'));
 
@@ -44,7 +48,7 @@ const toggleLike = (button) => {
     const { id } = button.dataset;
     const likes = getLikes();
     const isLiked = likes.includes(id);
-    const updated = isLiked ? likes.filter((item) => item !== id) : [...likes, id];
+    const updated = isLiked ? likes.filter((item) => item !== id) : likes.concat(id);
     localStorage.setItem('likes', JSON.stringify(updated));
     button.classList.toggle('like-active', !isLiked);
 };
@@ -67,7 +71,7 @@ const loadUsers = () => {
                 const statusBadge = card.querySelector('.user-status');
                 card.querySelector('.user-name').textContent = name;
                 card.querySelector('.user-email').textContent = email;
-                statusBadge.textContent = status === 'active' ? 'Активен' : 'Неактивен';
+                statusBadge.textContent = USER_STATUSES[status];
                 statusBadge.classList.add(`badge-${status}`);
                 return card;
             });
@@ -111,15 +115,14 @@ const renderPagination = (page, total) => {
 const loadPosts = () => {
     const { sort, status, user_id: userId } = Object.fromEntries(new FormData(filters));
     const page = +pagination.dataset.page;
-    const params = {
+    const params = new URLSearchParams({
+        ...POST_PARAMS,
         sort,
-        include: 'user',
         'page[size]': PAGE_SIZE,
         'page[number]': page,
-    };
-    if (status) params['filter[status]'] = status;
-    if (userId) params['filter[user_id]'] = userId;
-
+    });
+    if (status) params.append('filter[status]', status);
+    if (userId) params.append('filter[user_id]', userId);
     feedList.replaceChildren();
     feedEmpty.style.display = 'none';
     feedLoading.style.display = '';
@@ -130,7 +133,7 @@ const loadPosts = () => {
             const likes = getLikes();
             const cards = data.map(({ id, title, body, status: postStatus, created_at: createdAt, user: author }) => {
                 const card = postTemplate.content.firstElementChild.cloneNode(true);
-                const name = author?.name ?? 'Неизвестный автор';
+                const name = author?.name ?? UNKNOWN_AUTHOR;
                 const likeButton = card.querySelector('.like');
                 card.querySelector('.post-avatar').textContent = name[0].toUpperCase();
                 card.querySelector('.post-author').textContent = name;
@@ -168,13 +171,13 @@ const loadPost = (id) => {
     postLoading.style.display = '';
 
     Promise.all([
-        api.get(`/posts/${id}`, { params: { include: 'user' } }),
-        getAll('/comments', { 'filter[post_id]': id, include: 'user', sort: 'created_at' }),
+        api.get(`/posts/${id}`, { params: POST_PARAMS }),
+        getAll('/comments', { ...COMMENTS_PARAMS, 'filter[post_id]': id }),
     ])
         .then(([{ data }, comments]) => {
             const { title, body, status, created_at: createdAt, user: author } = data;
-            const { name = 'Неизвестный автор', email = '', status: authorStatus } = author ?? {};
-            const statusText = { active: 'Активен', inactive: 'Неактивен' }[authorStatus] ?? '';
+            const { name = UNKNOWN_AUTHOR, email = '', status: authorStatus } = author ?? {};
+            const statusText = USER_STATUSES[authorStatus] ?? '';
             const likeButton = postContent.querySelector('.like');
 
             postContent.querySelector('.post-page-title').textContent = title;
@@ -190,7 +193,7 @@ const loadPost = (id) => {
 
             const commentItems = comments.map(({ body: commentBody, user: commentAuthor }) => {
                 const item = commentTemplate.content.firstElementChild.cloneNode(true);
-                item.querySelector('.comment-author').textContent = commentAuthor?.name ?? 'Неизвестный автор';
+                item.querySelector('.comment-author').textContent = commentAuthor?.name ?? UNKNOWN_AUTHOR;;
                 item.querySelector('.comment-body').textContent = commentBody;
                 return item;
             });
