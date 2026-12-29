@@ -28,9 +28,12 @@ const postContent = document.querySelector('.post-page-content');
 const postLoading = document.querySelector('.post-page-loading');
 const commentsList = document.querySelector('.comments');
 
-const userModal = document.querySelector('.modal-user');
-const postModal = document.querySelector('.modal-post');
-const tokenModal = document.querySelector('.modal-token');
+const modal = document.querySelector('.modal');
+const modalForm = document.querySelector('.modal-window');
+const modalFields = document.querySelector('.modal-fields');
+const modalHint = document.querySelector('.modal-hint');
+const modalError = modalForm.querySelector('.error');
+const modalSubmit = document.querySelector('.modal-submit');
 
 const postTemplate = document.querySelector('.post-template');
 const userTemplate = document.querySelector('.user-template');
@@ -41,6 +44,14 @@ const formatDate = (date) => new Date(date).toLocaleString('ru-RU', {
     dateStyle: 'medium',
     timeStyle: 'short',
 });
+
+const show = (element, isVisible = true) => element.classList.toggle('hidden', !isVisible);
+const hide = (element) => show(element, false);
+
+const showError = (element, error) => {
+    element.textContent = getErrorText(error);
+    show(element);
+};
 
 const cloneTemplate = (template) => template.content.firstElementChild.cloneNode(true);
 
@@ -65,11 +76,11 @@ const renderProfile = () => {
     if (!user) return;
     const { name } = user;
     fillCard(profile, 'profile', { avatar: name[0].toUpperCase(), name });
-    profile.style.display = '';
+    show(profile);
 };
 
 const loadUsers = () => {
-    usersLoading.style.display = '';
+    show(usersLoading);
     return getAll('/users')
         .then((users) => {
             const sorted = users.toSorted((a, b) => a.name.localeCompare(b.name));
@@ -89,11 +100,10 @@ const loadUsers = () => {
             authorSelect.value = selected;
         })
         .catch((error) => {
-            message.textContent = getErrorText(error);
-            message.style.display = '';
+            showError(message, error);
         })
         .finally(() => {
-            usersLoading.style.display = 'none';
+            hide(usersLoading);
         });
 };
 
@@ -115,7 +125,7 @@ const renderPagination = (page, total) => {
     next.dataset.page = page + 1;
     prev.disabled = page === 1;
     next.disabled = page === total;
-    pagination.style.display = total > 1 ? '' : 'none';
+    show(pagination, total > 1);
 };
 
 const loadPosts = () => {
@@ -129,10 +139,11 @@ const loadPosts = () => {
     });
     if (status) params.append('filter[status]', status);
     if (userId) params.append('filter[user_id]', userId);
+
     feedList.replaceChildren();
-    feedEmpty.style.display = 'none';
-    feedLoading.style.display = '';
-    pagination.style.display = 'none';
+    hide(feedEmpty);
+    show(feedLoading);
+    hide(pagination);
 
     return api.get('/posts', { params })
         .then(({ data: { data, meta } }) => {
@@ -149,22 +160,21 @@ const loadPosts = () => {
                     body,
                 });
                 card.querySelector('.post-link').href = `#post/${id}`;
-                card.querySelector('.badge-draft').style.display = postStatus === 'draft' ? '' : 'none';
+                show(card.querySelector('.badge-draft'), postStatus === 'draft');
                 likeButton.dataset.id = id;
                 likeButton.classList.toggle('like-active', likes.includes(id));
                 return card;
             });
 
             feedList.replaceChildren(...cards);
-            feedEmpty.style.display = data.length ? 'none' : '';
+            show(feedEmpty, !data.length);
             renderPagination(page, Math.ceil(meta.total / PAGE_SIZE));
         })
         .catch((error) => {
-            message.textContent = getErrorText(error);
-            message.style.display = '';
+            showError(message, error);
         })
         .finally(() => {
-            feedLoading.style.display = 'none';
+            hide(feedLoading);
         });
 };
 
@@ -175,8 +185,8 @@ const openPage = (page) => {
 };
 
 const loadPost = (id) => {
-    postContent.style.display = 'none';
-    postLoading.style.display = '';
+    hide(postContent);
+    show(postLoading);
 
     Promise.all([
         api.get(`/posts/${id}`, { params: POST_PARAMS }),
@@ -189,7 +199,7 @@ const loadPost = (id) => {
             const likeButton = postContent.querySelector('.like');
 
             fillCard(postContent, 'post-page', { title, date: formatDate(createdAt), body });
-            postContent.querySelector('.badge-draft').style.display = status === 'draft' ? '' : 'none';
+            show(postContent.querySelector('.badge-draft'), status === 'draft');
             likeButton.dataset.id = id;
             likeButton.classList.toggle('like-active', getLikes().includes(id));
 
@@ -203,15 +213,14 @@ const loadPost = (id) => {
 
             postContent.querySelector('.comments-count').textContent = comments.length;
             commentsList.replaceChildren(...commentItems);
-            postContent.querySelector('.comments-empty').style.display = comments.length ? 'none' : '';
-            postContent.style.display = '';
+            show(postContent.querySelector('.comments-empty'), !comments.length);
+            show(postContent);
         })
         .catch((error) => {
-            message.textContent = getErrorText(error);
-            message.style.display = '';
+            showError(message, error);
         })
         .finally(() => {
-            postLoading.style.display = 'none';
+            hide(postLoading);
         });
 };
 
@@ -221,10 +230,10 @@ const route = () => {
     const isPost = page === 'post' && !!id;
     const isFeed = !(isUsers || isPost);
 
-    message.style.display = 'none';
-    usersSection.style.display = isUsers ? '' : 'none';
-    postPage.style.display = isPost ? '' : 'none';
-    feed.style.display = isFeed ? '' : 'none';
+    hide(message);
+    show(usersSection, isUsers);
+    show(postPage, isPost);
+    show(feed, isFeed);
     document.querySelector('.nav-link-users').classList.toggle('nav-link-active', isUsers);
     document.querySelector('.nav-link-posts').classList.toggle('nav-link-active', isFeed);
     window.scrollTo({ top: 0 });
@@ -237,92 +246,169 @@ const route = () => {
     loadPosts();
 };
 
-document.body.addEventListener('click', ({ target }) => {
-    if (target.classList.contains('modal') || target.classList.contains('modal-close')) {
-        target.closest('.modal').style.display = 'none';
-        return;
-    }
-
-    if (target.closest('.open-token-modal')) {
-        tokenModal.querySelector('.error').style.display = 'none';
-        tokenModal.style.display = '';
-        return;
-    }
-
-    const isUserButton = target.closest('.open-user-modal');
-    const isPostButton = target.closest('.open-post-modal');
-    if (!(isUserButton || isPostButton)) return;
-
-    if (!getToken()) {
-        tokenModal.querySelector('.error').style.display = 'none';
-        tokenModal.style.display = '';
-        return;
-    }
-    if (isPostButton && user) {
-        postModal.querySelector('.error').style.display = 'none';
-        postModal.style.display = '';
-        return;
-    }
-    userModal.querySelector('.error').style.display = 'none';
-    userModal.style.display = '';
+const createUser = (values) => api.post('/users', values).then(({ data }) => {
+    user = data;
+    localStorage.setItem('user', JSON.stringify(user));
+    renderProfile();
+    loadUsers();
 });
 
-document.body.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const { target } = event;
-    const button = target.querySelector('[type="submit"]');
-    const errorText = target.querySelector('.error');
-    const values = Object.fromEntries(new FormData(target));
+const createPost = (values) => api
+    .post('/posts', { ...values, user_id: user.id })
+    .then(({ data: { id } }) => {
+        location.hash = `post/${id}`;
+    });
 
-    button.disabled = true;
-    errorText.style.display = 'none';
-
-    let request = null;
-
-    if (target.matches('.user-form')) {
-        request = api.post('/users', values).then(({ data }) => {
-            user = data;
-            localStorage.setItem('user', JSON.stringify(user));
-            renderProfile();
-            loadUsers();
-        });
-    } else if (target.matches('.post-form')) {
-        request = api.post('/posts', { ...values, user_id: user.id }).then(({ data: { id } }) => {
-            location.hash = `post/${id}`;
-        });
-    } else if (target.matches('.token-form')) {
-        const previous = getToken();
-        saveToken(values.token.trim());
-        request = api.get('/access-tokens')
-            .catch((error) => {
-                if (error.response?.status === 403) return;
-                if (previous) saveToken(previous);
-                else removeToken();
-                throw error;
-            })
-            .then(() => {
-                message.style.display = 'none';
-                loadUsers();
-                route();
-            });
-    }
-
-    if (!request) {
-        button.disabled = false;
-        return;
-    }
-
-    request
+const authorize = ({ token }) => {
+    const previous = getToken();
+    saveToken(token.trim());
+    return api.get('/access-tokens')
+        .catch((error) => {
+            if (error.response?.status === 403) return;
+            if (previous) saveToken(previous);
+            else removeToken();
+            throw error;
+        })
         .then(() => {
-            target.reset();
-            target.closest('.modal').style.display = 'none';
+            hide(message);
+            loadUsers();
+            route();
+        });
+};
+
+const FORMS = {
+    user: {
+        title: 'Новый пользователь',
+        submitText: 'Создать',
+        request: createUser,
+        fields: [
+            { label: 'Имя', name: 'name', type: 'text' },
+            { label: 'Email', name: 'email', type: 'email' },
+            {
+                label: 'Статус',
+                name: 'status',
+                type: 'select',
+                options: [['active', 'Активен'], ['inactive', 'Неактивен']],
+            },
+        ],
+    },
+    post: {
+        title: 'Новый пост',
+        submitText: 'Отправить',
+        request: createPost,
+        fields: [
+            { label: 'Заголовок', name: 'title', type: 'text' },
+            { label: 'Текст', name: 'body', type: 'textarea' },
+            {
+                label: 'Статус',
+                name: 'status',
+                type: 'select',
+                options: [['published', 'Опубликовать'], ['draft', 'На рассмотрение']],
+            },
+        ],
+    },
+    token: {
+        title: 'Авторизация',
+        submitText: 'Сохранить',
+        request: authorize,
+        hint: 'Без токена доступно только чтение. Создайте токен и вставьте его сюда.',
+        link: 'https://www.gorest.co.in/my/tokens',
+        fields: [
+            { label: 'Bearer-токен', name: 'token', type: 'text' },
+        ],
+    },
+};
+
+const createControl = ({ name, type, options }) => {
+    if (type === 'select') {
+        const select = document.createElement('select');
+        select.name = name;
+        select.append(...options.map(([value, text]) => new Option(text, value)));
+        return select;
+    }
+    if (type === 'textarea') {
+        const textarea = document.createElement('textarea');
+        Object.assign(textarea, { name, rows: 6, required: true });
+        return textarea;
+    }
+    const input = document.createElement('input');
+    Object.assign(input, { name, type, required: true });
+    return input;
+};
+
+const createField = (field) => {
+    const label = document.createElement('label');
+    label.className = 'field';
+    label.append(field.label, createControl(field));
+    return label;
+};
+
+const renderForm = (formName) => {
+    const { title, submitText, fields, hint = '', link } = FORMS[formName];
+    modalForm.dataset.form = formName;
+    modalForm.querySelector('.modal-title').textContent = title;
+    modalSubmit.textContent = submitText;
+    modalSubmit.disabled = false;
+    modalFields.replaceChildren(...fields.map(createField));
+
+    modalHint.textContent = hint;
+    show(modalHint, !!hint);
+    if (link) {
+        const anchor = document.createElement('a');
+        Object.assign(anchor, { href: link, target: '_blank', textContent: 'Получить токен' });
+        modalHint.append(' ', anchor);
+    }
+};
+
+const openModal = (formName) => {
+    if (modalForm.dataset.form !== formName) renderForm(formName);
+    hide(modalError);
+    show(modal);
+};
+
+const closeModal = () => hide(modal);
+
+const openProtectedModal = (formName) => openModal(getToken() ? formName : 'token');
+
+document.querySelector('.open-token-modal').addEventListener('click', (event) => {
+    event.stopPropagation();
+    openModal('token');
+});
+
+document.querySelector('.open-user-modal').addEventListener('click', (event) => {
+    event.stopPropagation();
+    openProtectedModal('user');
+});
+
+document.querySelector('.open-post-modal').addEventListener('click', (event) => {
+    event.stopPropagation();
+    openProtectedModal(user ? 'post' : 'user');
+});
+
+modalForm.addEventListener('click', (event) => event.stopPropagation());
+document.querySelector('.modal-close').addEventListener('click', closeModal);
+document.addEventListener('click', closeModal);
+
+modalForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const { form: formName } = modalForm.dataset;
+    const values = Object.fromEntries(new FormData(modalForm));
+    const isSameForm = () => modalForm.dataset.form === formName;
+
+    modalSubmit.disabled = true;
+    hide(modalError);
+
+    FORMS[formName].request(values)
+        .then(() => {
+            if (!isSameForm()) return;
+            modalForm.reset();
+            closeModal();
         })
         .catch((error) => {
-            errorText.textContent = getErrorText(error);
-            errorText.style.display = '';
+            if (isSameForm()) showError(modalError, error);
         })
         .finally(() => {
-            button.disabled = false;
+            if (isSameForm()) modalSubmit.disabled = false;
         });
 });
 
